@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Textkort mind map</title>
+<meta name="description" content="Ett skrivverktyg där texten planeras som en mind map med rubrik, områden och kärnmeningar, och sedan blir löpande text.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#12141b);--ink:light-dark(#16181d,#eceef3);--mut:light-dark(#575d6c,#a5abba);
+--band:light-dark(#2339c9,#1c2b8c);--bandink:#ffffff;
+--col:light-dark(#eef0f8,#1a1d27);--fix:light-dark(#e2e6f5,#202536);--card:light-dark(#ffffff,#242836);--line:light-dark(#cfd4e3,#363c4d);
+--acc:light-dark(#d63a25,#ff7a66);--accbg:light-dark(#fff0ed,#3a2320);--soft:light-dark(#e3e7f6,#2a2f40);--hi:light-dark(#fff6d6,#3a3320)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 14px;min-height:44px}
+button:hover{border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.top{background:var(--band);color:var(--bandink);padding:14px max(4vw,16px) 18px}
+.toprow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;justify-content:space-between}
+.brand{font-weight:700;font-size:15px;opacity:.85}
+.top select,.top button{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35);color:#fff;min-height:40px}
+.top select option{color:#16181d;background:#fff}
+.top button:hover{border-color:#fff}
+.projs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.projs select{border-radius:8px;padding:6px 10px;border:1px solid rgba(255,255,255,.35);max-width:60vw}
+.ttype{font-size:14px;opacity:.85;margin-top:10px}
+#title{display:block;width:100%;margin-top:2px;background:transparent;border:0;border-bottom:2px solid rgba(255,255,255,.35);color:#fff;font-size:clamp(28px,4.5vw,46px);font-weight:700;line-height:1.1;padding:4px 0 8px}
+#title::placeholder{color:rgba(255,255,255,.6)}
+#title:focus{outline:none;border-bottom-color:#fff}
+.warnband{background:var(--hi);padding:10px max(4vw,16px);font-size:15px;border-bottom:1px solid var(--line)}
+.warnband b{font-weight:700}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px max(4vw,16px);border-bottom:1px solid var(--line)}
+.tabs{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tabs button{border:0;border-radius:0;background:transparent}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.grow{flex:1}
+#status{font-size:14px;color:var(--mut)}
+.prim{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.prim:hover{border-color:var(--ink)}
+.help{margin:12px max(4vw,16px) 0;background:var(--col);border-radius:12px;padding:0 16px}
+.help summary{cursor:pointer;font-weight:700;padding:12px 0;min-height:44px}
+.help ol{margin:0 0 14px;padding-left:22px;display:grid;gap:4px;max-width:900px}
+#board{display:flex;gap:16px;align-items:flex-start;overflow-x:auto;padding:16px max(4vw,16px) 28px}
+.col{flex:0 0 min(330px,86vw);background:var(--col);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:10px}
+.col.fixed{background:var(--fix)}
+.colhead{position:relative;border-radius:10px;padding:4px 4px 0}
+.col.body .colhead{cursor:grab}
+.col.body .colhead:active{cursor:grabbing}
+.hrow{display:flex;align-items:center;gap:6px}
+.grip{display:block;font-size:13px;color:var(--mut);font-weight:700;flex:1}
+.aname{width:100%;font-size:20px;font-weight:700;background:transparent;border:1px solid transparent;border-radius:8px;padding:4px 6px;margin-left:-6px;cursor:text}
+.aname:hover{border-color:var(--line)}
+.aname:focus{background:var(--card);border-color:var(--ink);outline:none}
+.fname{font-size:20px;font-weight:700;margin:4px 0 0}
+.ahint{font-size:14px;color:var(--mut);margin:2px 0 0}
+.sm{font-size:13px;padding:4px 10px;min-height:36px;background:transparent}
+.menu{position:absolute;right:0;top:100%;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;display:grid;min-width:190px}
+.menu button{border:0;text-align:left;background:transparent;border-radius:6px;min-height:40px}
+.menu button:hover:not(:disabled){background:var(--soft)}
+.menu .del{color:var(--acc)}
+.cards{display:flex;flex-direction:column;gap:10px;min-height:60px;border-radius:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px 10px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.chead{position:relative;display:flex;align-items:center;gap:6px;cursor:grab;margin:0 -4px 2px}
+.chead:active{cursor:grabbing}
+.cnum{font-size:13px;font-weight:700;color:var(--mut);padding-left:4px;flex:1}
+label{display:block;font-size:13px;color:var(--mut);margin-top:6px}
+textarea{display:block;width:100%;resize:none;overflow:hidden;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);font-size:16px;line-height:1.45}
+textarea:focus{outline:none;border-color:var(--ink)}
+.lead{font-weight:700}
+.card.f .rest,.card:not(.f) .hid,.card.f label.ll,.card.f .fb,.card.f .tipbtn,.card.f .tips{display:none}
+.card.f .lead{border-color:transparent;background:transparent;padding:4px 0}
+.card.f .lead:focus{border-color:var(--ink);background:var(--bg);padding:8px 10px}
+.hid{margin-top:4px;font-size:13px;color:var(--mut);background:var(--soft);border:0;min-height:32px;padding:4px 10px;border-radius:6px}
+.fb{font-size:14px;margin-top:8px;color:var(--mut)}
+.fb.warn{color:var(--acc)}
+.fb.ok{color:var(--ink)}
+.tipbtn{border:0;background:transparent;padding:4px 0;min-height:36px;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.tips{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:4px}
+.tips p{margin:0 0 8px}
+.tips .ex{display:grid;gap:4px;margin-bottom:8px}
+.tips .ex span b{display:inline-block;min-width:44px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.chips button{min-height:34px;padding:2px 10px;font-size:14px;border-radius:20px;background:var(--card)}
+.tips h4{font-size:13px;margin:6px 0 0;color:var(--mut)}
+.add{background:transparent;border:2px dashed var(--line);color:var(--mut);font-weight:700}
+.add:hover{color:var(--ink);border-color:var(--ink)}
+.newcol{flex:0 0 200px;align-self:stretch;display:flex}
+.newcol .add{width:100%;min-height:90px}
+.sbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px 12px;display:grid;gap:2px}
+.sbox input{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);font-size:16px;min-height:44px}
+.sbox input:focus{outline:none;border-color:var(--ink)}
+.slist{display:flex;flex-direction:column;gap:10px}
+.cs{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.cs .lbl{font-size:13px;color:var(--mut);display:block;margin-bottom:4px}
+.schips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.schip{display:inline-flex;align-items:center;gap:4px;background:var(--soft);border-radius:8px;padding:2px 2px 2px 10px;font-size:14px;max-width:100%}
+.schip .sn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.schip button{min-height:32px;padding:2px 8px;font-size:13px;border:0;background:transparent;text-decoration:underline}
+.cs select{width:100%;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--bg);font-size:15px}
+.card.f .cs{display:none}
+body.nosrc .cs,body.nosrc .col.src{display:none}
+.ghost{opacity:.35}
+.card.chosen{box-shadow:0 8px 24px rgba(0,0,0,.18)}
+#textview{padding:16px max(4vw,16px) 40px}
+.tvbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;max-width:1240px;margin:0 auto 14px}
+.chk{display:flex;align-items:center;gap:8px;font-size:16px;color:var(--ink);margin:0;min-height:44px}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.check{max-width:760px;margin:0 auto 16px;background:var(--hi);border-radius:10px;padding:12px 16px;font-size:15px}
+.check p{margin:0}
+#paper{max-width:760px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:clamp(20px,5vw,56px);box-shadow:0 2px 12px rgba(0,0,0,.06)}
+#paper h1{font-size:clamp(26px,4vw,36px);line-height:1.1;margin:0 0 18px}
+#paper h2{font-size:20px;margin:26px 0 6px}
+#paper p{margin:0 0 14px;font-size:17px;line-height:1.6;max-width:68ch}
+#paper p.src{margin-bottom:6px;font-size:15px}
+#paper .empty{color:var(--mut)}
+#paper.marks p.nolink{border-left:4px solid var(--acc);padding-left:12px;margin-left:-16px}
+#paper.marks p.nolink::after{content:"Hänger stycket ihop med det innan? Sambandsord hjälper till att skapa en röd tråd.";display:block;font-size:13px;color:var(--acc);margin-top:2px}
+.count{font-size:14px;color:var(--mut)}
+.tvgrid{display:grid;grid-template-columns:minmax(0,760px) 270px;gap:24px;justify-content:center;align-items:start;max-width:1240px;margin:0 auto}
+.tvgrid #paper{margin:0}
+.sblist{background:var(--col);border-radius:12px;padding:0 16px 8px;position:sticky;top:16px;font-size:15px}
+.sblist summary{cursor:pointer;font-weight:700;padding:12px 0;min-height:44px}
+.sblist h3{font-size:14px;margin:10px 0 2px}
+.sblist p{margin:0}
+.sblist .sbi{color:var(--mut);font-size:14px;margin:4px 0 8px}
+@media(max-width:1100px){.tvgrid{grid-template-columns:minmax(0,760px)}.sblist{position:static;order:-1}}
+
+.foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px max(4vw,16px) 20px;border-top:1px solid var(--line);font-size:14px;color:var(--mut);margin-top:auto}
+.foot button{font-size:14px;min-height:40px;background:transparent}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 32px);z-index:20}
+#toast button{background:transparent;color:var(--bg);border-color:var(--bg);min-height:36px;padding:4px 10px}
+.dlgwrap{position:fixed;inset:0;background:rgba(10,12,20,.55);z-index:30;display:flex;align-items:center;justify-content:center;padding:16px}
+.dlg{background:var(--bg);border-radius:16px;max-width:760px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:clamp(18px,4vw,32px)}
+.dlg h2{font-size:clamp(24px,3.5vw,32px);line-height:1.1;margin:0 0 6px}
+.dlg>p{margin:0 0 16px;color:var(--mut)}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;margin-bottom:14px}
+.tgrid button{text-align:left;padding:14px 16px;border-radius:12px;border:2px solid var(--line);display:grid;gap:4px;align-content:start}
+.tgrid button:hover{border-color:var(--band)}
+.tgrid b{font-size:18px}
+.tgrid span{font-size:14px;color:var(--mut)}
+.tgrid em{font-style:normal;font-size:13px;color:var(--ink);background:var(--soft);border-radius:6px;padding:4px 8px;margin-top:4px}
+#map{padding:12px max(4vw,16px) 28px}
+.mapbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:10px}
+.mapbar .note{font-size:14px;color:var(--mut);flex:1;min-width:220px}
+.mwrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:radial-gradient(circle at center,var(--col) 0,var(--bg) 70%);max-height:calc(100vh - 120px);min-height:420px;touch-action:pan-x pan-y}
+.msize{position:relative;margin:0 auto}
+.minner{position:absolute;left:0;top:0;transform-origin:0 0}
+.mlines{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.mlines line{stroke:var(--line);stroke-width:2}
+.mlines .ring{fill:none;stroke:var(--band);stroke-width:2;stroke-dasharray:6 8;opacity:.55}
+.mlines .arr{fill:var(--band);opacity:.75}
+.mlines text{fill:var(--mut);font-size:13px}
+.mcenter{position:absolute;width:230px;min-height:110px;transform:translate(-50%,-50%);background:var(--band);color:#fff;border-radius:999px;display:flex;align-items:center;justify-content:center;padding:18px 22px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.mtitle{background:transparent;border:0;color:#fff;text-align:center;font-weight:700;font-size:19px;line-height:1.2;padding:2px;width:100%}
+.mtitle::placeholder{color:rgba(255,255,255,.7)}
+.mtitle:focus{outline:none}
+.mcenter:focus-within{outline:3px solid var(--acc);outline-offset:3px}
+.fhead:focus{outline:3px solid var(--acc);outline-offset:2px;border-radius:6px}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:6px 16px;font-size:14px;flex:1;min-width:260px;margin:0}
+.keys div{display:block}
+.keys dt{font-weight:700;display:inline;margin-right:6px}
+.keys dd{margin:0;color:var(--mut);display:inline}
+kbd{font:700 12px/1 "Atkinson Hyperlegible",system-ui,sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:2px 6px;background:var(--card);color:var(--ink)}
+.mempty{font-size:14px;color:var(--mut);margin:0}
+#map .col{position:absolute;width:270px;flex:none;box-shadow:0 4px 16px rgba(0,0,0,.1);gap:6px}
+#map .aname{font-size:18px}
+.mlead{display:flex;gap:6px;align-items:stretch;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px 6px 4px 4px}
+.mlead:focus-within{border-color:var(--ink)}
+.mgrip{flex:none;width:12px;border-radius:4px;cursor:grab;background:radial-gradient(circle,var(--mut) 1.2px,transparent 1.6px) 0 0/6px 6px;opacity:.5;touch-action:none}
+.mgrip:hover{opacity:.9}
+.mlead .lead{border:0;background:transparent;padding:4px 2px;font-size:15px}
+.mlead .lead:focus{outline:none}
+.mnum{flex:none;font-size:13px;font-weight:700;color:var(--mut);padding-top:6px;min-width:18px}
+.madd{font-size:14px;min-height:36px;padding:4px 10px}
+#map .col.body .colhead{touch-action:none}
+#map .col.dragging{opacity:.85;z-index:9;box-shadow:0 14px 40px rgba(0,0,0,.28);transition:none}
+.ord{position:absolute;left:-12px;top:-12px;width:32px;height:32px;border-radius:50%;background:var(--acc);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:15px;z-index:2}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="toprow">
+    <span class="brand">Textkort</span>
+    <div class="projs">
+      <label for="proj" style="color:#fff;margin:0;font-size:14px">Mina texter</label>
+      <select id="proj"></select>
+      <button id="newproj" type="button">Ny text</button>
+      <button id="delproj" type="button">Ta bort texten</button>
+    </div>
+  </div>
+  <div class="ttype" id="ttype"></div>
+  <input id="title" type="text" placeholder="Skriv rubriken här" aria-label="Rubrik" autocomplete="off">
+</header>
+
+<div class="warnband" id="savewarn"><b>Viktigt:</b> texten sparas bara i den här webbläsaren på den här datorn. Skriv inte i inkognitoläge. Tryck på Spara projektfil längst ner för att ta med arbetet till en annan dag eller dator.</div>
+
+<div class="bar">
+  <div class="tabs" role="group" aria-label="Vy">
+    <button id="tMap" type="button" aria-pressed="true">Mind map</button>
+    <button id="tBoard" type="button" aria-pressed="false">Tavla</button>
+    <button id="tText" type="button" aria-pressed="false">Löpande text</button>
+  </div>
+  <button id="addarea" type="button" class="prim">Nytt område</button>
+  <button id="foldall" type="button">Visa bara kärnmeningar</button>
+  <button id="undo" type="button" disabled>Ångra</button>
+  <label class="chk"><input type="checkbox" id="usesrc"> Använd källor</label>
+  <span class="grow"></span>
+  <span id="status" aria-live="polite"></span>
+</div>
+
+<details class="help" id="help">
+  <summary>Så gör du</summary>
+  <ol>
+    <li>Skriv rubriken överst.</li>
+    <li>Varje kolumn är ett område, alltså en del av ämnet. Ge området ett namn. Oftast räcker ett eller två stycken per område.</li>
+    <li>Varje kort är ett stycke. Skriv först kärnmeningen, den mening som säger vad stycket handlar om. Förklara sedan och ge exempel under den.</li>
+    <li>Tryck på Tips i ett kort om du inte vet hur du ska börja. Där finns sambandsord som får texten att hänga ihop.</li>
+    <li>Dra korten och områdena tills ordningen känns rätt. Tryck på Visa bara kärnmeningar och läs dem i tur och ordning. Går det att följa texten?</li>
+    <li>Har du använt källor? Skriv in dem i kolumnen Källor längst till höger och välj dem i korten. Stycket får då en siffra i texten. Behövs inga källor kan du stänga av Använd källor.</li>
+    <li>Gå till Löpande text, läs igenom och kopiera texten till ditt dokument.</li>
+  </ol>
+</details>
+
+<main id="board" aria-label="Tavla med områden och stycken" hidden></main>
+<section id="map" aria-label="Mind map med områden runt rubriken"></section>
+
+<section id="textview" hidden aria-label="Löpande text">
+  <div class="tvbar">
+    <label class="chk"><input type="checkbox" id="heads"> Mellanrubriker</label>
+    <label class="chk"><input type="checkbox" id="marks" checked> Visa markeringar</label>
+    <span class="grow"></span>
+    <span class="count" id="tcount"></span>
+    <button id="copy" type="button" class="prim">Kopiera texten</button>
+    <button id="dlword" type="button" hidden>Ladda ner Word</button>
+    <button id="dlpdf" type="button" hidden>Ladda ner PDF</button>
+    <button id="dltxt" type="button" hidden>Ladda ner som .txt</button>
+  </div>
+  <div class="check" id="check"></div>
+  <div class="tvgrid">
+  <article id="paper" class="marks"></article>
+  <details class="sblist" id="sblist"><summary>Sambandsord</summary>
+  <p class="sbi">Sambandsord visar hur ett stycke hänger ihop med det förra. Börja gärna ett nytt stycke med ett av dem.</p>
+  <h3>Lägga till</h3><p>Dessutom, Även, Också, Ytterligare</p><h3>Orsak och följd</h3><p>Därför, Eftersom, Det betyder att, Detta leder till</p><h3>Jämföra eller säga emot</h3><p>Men, Däremot, Å andra sidan, Trots det</p><h3>Ordning och tid</h3><p>Först, Sedan, Därefter, Slutligen</p><h3>Ge exempel</h3><p>Till exempel, Ett exempel är, Exempelvis</p><h3>Sammanfatta</h3><p>Sammanfattningsvis, Alltså, Avslutningsvis</p>
+  <p class="sbi">Tänk på ordföljden. Efter Dessutom, Därför, Sedan och Först kommer verbet direkt: <b>Därför behöver kroppen sömn</b>.</p></details>
+  </div>
+</section>
+
+<footer class="foot">
+  <span id="where">Texterna sparas bara i den här webbläsaren.</span>
+  <span class="grow"></span>
+  <button id="savefile" type="button" hidden>Spara projektfil</button>
+  <button id="openfile" type="button">Öppna projektfil</button>
+  <input id="fileinp" type="file" accept=".json,application/json" hidden>
+</footer>
+
+<div id="dlg" class="dlgwrap" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgt">
+    <h2 id="dlgt">Vilken sorts text ska du skriva?</h2>
+    <p>Mallen ger förslag på områden och hjälptexter. Kärnmeningarna skriver du själv. Allt går att ändra efteråt, och du kan också stänga rutan och bygga kartan helt själv.</p>
+    <div class="tgrid" id="tgrid"></div>
+    <button id="dlgclose" type="button">Avbryt</button>
+  </div>
+</div>
+
+<div id="toast" hidden role="status"><span id="tmsg"></span><button id="tbtn" type="button" hidden>Ångra</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+const words=s=>(s||'').trim().split(/\s+/).filter(Boolean).length;
+const sentences=s=>((s||'').trim().match(/[^.!?]+([.!?]+|$)/g)||[]).filter(x=>x.trim().length>1).length;
+const KEY='textkort.v1';
+
+const T={
+  fakta:{name:'Faktatext',desc:'Förklara ett ämne, till exempel hur hjärtat fungerar.',has:'Med mellanrubriker',heads:true,
+    intro:'Väck intresse och berätta vad texten ska handla om.',outro:'Sammanfatta det viktigaste. Skriv ingen ny fakta här.',
+    areas:[['Område 1','Byt namn till en del av ämnet, till exempel Hjärtat.'],['Område 2','En annan del av ämnet.'],['Område 3','En tredje del av ämnet.']]},
+  utred:{name:'Utredande text',desc:'Undersök en fråga från flera håll och kom fram till en slutsats.',has:'Med mellanrubriker',heads:true,
+    intro:'Presentera frågan du ska utreda och varför den är intressant.',outro:'Svara på frågan från inledningen. Vad har du kommit fram till?',
+    areas:[['Bakgrund','Vad behöver läsaren veta för att förstå frågan?'],['Orsaker','Varför har det blivit så? Gärna ett stycke per orsak.'],['Konsekvenser','Vad leder det till? Tänk på olika perspektiv.']]},
+  arg:{name:'Argumenterande text',desc:'Övertyga läsaren om vad du tycker.',has:'Utan mellanrubriker',heads:false,
+    intro:'Presentera ämnet och skriv din tes, alltså vad du tycker.',outro:'Upprepa tesen med andra ord och avsluta med en uppmaning till läsaren.',
+    areas:[['Argument 1','Ett skäl till att du tycker som du gör. Förklara och ge ett exempel.'],['Argument 2','Ett annat skäl. Börja gärna med Dessutom.'],['Motargument','Vad skulle någon som inte håller med säga? Skriv det, och förklara varför du ändå tycker som du gör.']]},
+  tom:{name:'Tom tavla',desc:'Inledning, ett område och avslutning. Du bestämmer resten.',has:'Med mellanrubriker',heads:true,
+    intro:'Vad ska texten handla om?',outro:'Hur knyter du ihop texten?',areas:[['Område 1','']]}
+};
+const card=(lead='',body='')=>({id:uid(),lead,body,f:false,src:[]});
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const source=(title='')=>({id:uid(),who:'',title,url:'',date:title?'':today()});
+const MON=['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december'];
+function sdate(v){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||'');return m?`${+m[3]} ${MON[+m[2]-1]} ${m[1]}`:''}
+const trimDot=x=>(x||'').trim().replace(/[.\s]+$/,'');
+function sline(s){
+  const who=trimDot(s.who),ti=trimDot(s.title),u=(s.url||'').trim(),d=sdate(s.date);
+  let r=[who,ti].filter(Boolean).join('. ');
+  const tail=u&&d?`Hämtad ${d} från ${u}`:u?u:d?`Hämtad ${d}`:'';
+  if(r&&tail)r+='. '+tail;else if(tail)r=tail;else if(r)r+='.';
+  return r;
+}
+const sshort=s=>trimDot(s.who)||trimDot(s.title)||(s.url||'').trim()||'Källa utan namn';
+function nums(){
+  const m=new Map();let n=1;
+  P.areas.forEach(a=>a.cards.forEach(c=>(c.src||[]).forEach(i=>{if(!m.has(i)&&P.sources.some(x=>x.id===i))m.set(i,n++)})));
+  P.sources.forEach(x=>{if(!m.has(x.id))m.set(x.id,n++)});
+  return m;
+}
+const area=(name='',hint='',k='body')=>({id:uid(),k,name,hint,cards:[card()]});
+function mkEmpty(){
+  const i=area('Inledning','Väck intresse och berätta vad texten ska handla om.','intro'),o=area('Avslutning','Sammanfatta det viktigaste. Skriv ingen ny fakta här.','outro');
+  i.cards=[];o.cards=[];
+  return {id:uid(),type:'map',fresh:true,title:'',heads:true,useSrc:true,sources:[],src:'',upd:Date.now(),areas:[i,o]};
+}
+function mk(key){
+  const t=T[key];
+  return {id:uid(),type:key,fresh:true,title:'',heads:t.heads,useSrc:true,sources:[],src:'',upd:Date.now(),
+    areas:[area('Inledning',t.intro,'intro'),...t.areas.map(([n,h])=>area(n,h)),area('Avslutning',t.outro,'outro')]};
+}
+function fix(p){
+  p.sources=Array.isArray(p.sources)?p.sources:[];
+  if(typeof p.src==='string'&&p.src.trim()){p.src.split('\n').map(x=>x.trim()).filter(Boolean).forEach(x=>p.sources.push(source(x)))}
+  p.src='';
+  if(typeof p.useSrc!=='boolean')p.useSrc=true;
+  const ids=new Set(p.sources.map(x=>x.id));
+  p.areas=(p.areas||[]).map(a=>({...a,k:a.k||'body',hint:a.hint||'',cards:(a.cards||[]).map(c=>({...c,src:(Array.isArray(c.src)?c.src:[]).filter(i=>ids.has(i))}))}));
+  if(!p.areas.some(a=>a.k==='intro'))p.areas.unshift({...area('Inledning','Väck intresse och berätta vad texten ska handla om.','intro'),cards:[]});
+  if(!p.areas.some(a=>a.k==='outro'))p.areas.push({...area('Avslutning','Knyt ihop texten och sammanfatta det viktigaste.','outro'),cards:[]});
+  order(p);return p;
+}
+function order(p){const r={intro:0,body:1,outro:2};p.areas=[...p.areas].sort((a,b)=>r[a.k]-r[b.k])}
+
+let st,first=false;
+try{st=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){st=null}
+if(!st||!st.list||!Object.keys(st.list).length){const p=mkEmpty();st={cur:p.id,list:{[p.id]:p}}}
+Object.values(st.list).forEach(fix);
+if(!st.list[st.cur])st.cur=Object.keys(st.list)[0];
+let P=st.list[st.cur];
+let view='map',zoom=0,mapAng={},hist=[],dbcol=null,dl=null,timer=null,typing=false;
+const tipsOpen=new Set(),mapOpen=new Set();
+
+function store(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+function persist(){
+  P.upd=Date.now();P.fresh=false;store();
+  clearTimeout(timer);timer=setTimeout(pushDb,900);
+  status(dbcol?'Sparar':'Sparat i webbläsaren');
+}
+async function pushDb(){
+  if(!dbcol)return;const p=P;
+  try{await dbcol.doc(p.id).set({json:JSON.stringify(p),upd:p.upd});status('Sparat i ditt konto')}
+  catch(e){status('Sparat i webbläsaren')}
+}
+function status(t){$('#status').textContent=t}
+function snap(){hist.push(JSON.stringify(P));if(hist.length>80)hist.shift();$('#undo').disabled=false}
+function change(fn){snap();fn();order(P);persist();render()}
+function undo(){
+  if(!hist.length)return;
+  const prev=JSON.parse(hist.pop());st.list[prev.id]=prev;P=prev;st.cur=prev.id;
+  $('#undo').disabled=!hist.length;persist();render();
+}
+let tt=null;
+function toast(msg,undoable){
+  $('#tmsg').textContent=msg;$('#tbtn').hidden=!undoable;$('#toast').hidden=false;
+  clearTimeout(tt);tt=setTimeout(()=>$('#toast').hidden=true,undoable?7000:3500);
+}
+
+function feedback(c,k){
+  const s=sentences(c.lead)+sentences(c.body),w=words(c.lead)+words(c.body);
+  if(!c.lead.trim()&&!c.body.trim())return{t:'Tomt kort. Börja med kärnmeningen.',c:''};
+  if(!c.lead.trim())return{t:'Kärnmening saknas. Vad handlar stycket om?',c:'warn'};
+  if(!c.body.trim())return{t:'Bara kärnmening. Förklara mer och ge ett exempel.',c:'warn'};
+  const min=k==='body'?3:2;
+  if(s<min)return{t:`Kort stycke, ${s} meningar. Kan du förklara mer eller ge ett exempel?`,c:'warn'};
+  if(s>8)return{t:`Långt stycke, ${s} meningar. Handlar allt om kärnmeningen? Annars kan du dela det i två kort.`,c:'warn'};
+  return{t:`Bra längd: ${s} meningar och ${w} ord.`,c:'ok'};
+}
+const chips=ws=>`<div class="chips">${ws.map(w=>`<button type="button" data-act="chip" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
+function tips(k){
+  if(k==='intro')return `<p>Inledningen ska få läsaren nyfiken och berätta vad texten handlar om. Börja gärna med en fråga eller ett överraskande faktum.</p>
+  <div class="ex"><span><b>Bra:</b> Varje dygn pumpar ditt hjärta runt ungefär 7 000 liter blod.</span><span><b>Svag:</b> Jag ska skriva om hjärtat.</span></div>`;
+  if(k==='outro')return `<p>Avslutningen knyter ihop texten. Sammanfatta det viktigaste eller svara på frågan från inledningen. Skriv ingen ny fakta här.</p>
+  <h4>Börja avslutningen med</h4>${chips(['Sammanfattningsvis','Avslutningsvis','Alltså','Till sist'])}`;
+  return `<p>Kärnmeningen ska säga vad hela stycket handlar om. Resten av stycket förklarar den och ger exempel.</p>
+  <div class="ex"><span><b>Bra:</b> Hjärtat är en muskel som pumpar runt blodet i hela kroppen.</span><span><b>Svag:</b> Hjärtat väger ungefär 300 gram.</span></div>
+  <p>Den svaga meningen är bara en detalj. Den passar bättre längre ner i stycket.</p>
+  <p>Börja stycket med ett sambandsord, så hänger det ihop med stycket före. Tryck på ett ord för att börja kärnmeningen med det.</p>
+  <p>Tänk på ordföljden. Efter ord som Dessutom, Därför, Sedan och Först kommer verbet direkt: <b>Dessutom leder kärlen blodet</b>, inte Dessutom kärlen leder blodet.</p>
+  <h4>Lägga till något</h4>${chips(['Dessutom','Även','Ett annat exempel är'])}
+  <h4>Förklara orsak och följd</h4>${chips(['Därför','Eftersom','Det betyder att'])}
+  <h4>Jämföra eller säga emot</h4>${chips(['Men','Däremot','Å andra sidan'])}
+  <h4>Ordning</h4>${chips(['Först','Sedan','Slutligen'])}`;
+}
+function srcOpts(c){
+  const N=nums();
+  return '<option value="">Lägg till en källa</option>'+[...P.sources].sort((a,b)=>N.get(a.id)-N.get(b.id)).filter(x=>!c.src.includes(x.id)).map(x=>`<option value="${esc(x.id)}">[${N.get(x.id)}] ${esc(sshort(x))}${x.title.trim()&&x.who.trim()?', '+esc(trimDot(x.title)):''}</option>`).join('')+'<option value="__new">Skriv in en ny källa</option>';
+}
+function csHtml(c){
+  const N=nums();
+  return `<div class="cs"><span class="lbl">Källor till stycket</span>
+  ${c.src.length?`<div class="schips">${c.src.map(i=>{const x=P.sources.find(y=>y.id===i);return x?`<span class="schip" data-s="${esc(i)}"><span class="sn">[${N.get(i)}] ${esc(sshort(x))}</span><button type="button" data-act="unsrc" data-s="${esc(i)}" aria-label="Ta bort källa ${N.get(i)} från stycket">Ta bort</button></span>`:''}).join('')}</div>`:''}
+  <select class="ssel" aria-label="Lägg till en källa till stycket">${srcOpts(c)}</select></div>`;
+}
+function cardHtml(c,i,k){
+  const m=feedback(c,k),open=tipsOpen.has(c.id);
+  return `<article class="card${c.f?' f':''}" data-c="${esc(c.id)}">
+  <div class="chead"><span class="cnum">Stycke ${i+1}</span>
+  <button type="button" class="sm" data-act="fold">${c.f?'Visa stycket':'Fäll ihop'}</button>
+  <button type="button" class="sm" data-act="menu" aria-expanded="false" aria-label="Fler val för stycke ${i+1}">Mer</button>
+  <div class="menu" hidden><button type="button" data-act="up">Flytta upp</button><button type="button" data-act="down">Flytta ner</button><button type="button" class="del" data-act="delcard">Ta bort stycket</button></div></div>
+  <label class="ll">Kärnmening: vad handlar stycket om?</label>
+  <textarea class="lead" rows="1" aria-label="Kärnmening, stycke ${i+1}" placeholder="Skriv en mening som säger vad stycket handlar om">${esc(c.lead)}</textarea>
+  <button type="button" class="hid" data-act="fold">${c.body.trim()?`Resten av stycket är dolt, ${words(c.body)} ord`:'Inget skrivet under kärnmeningen ännu'}</button>
+  <div class="rest"><label>Resten av stycket: förklara och ge exempel</label>
+  <textarea class="btxt" rows="3" aria-label="Resten av stycket ${i+1}" placeholder="Förklara kärnmeningen. Ge ett exempel. Vad betyder det?">${esc(c.body)}</textarea></div>
+  <div class="fb ${m.c}">${esc(m.t)}</div>
+  ${csHtml(c)}
+  <button type="button" class="tipbtn" data-act="tips" aria-expanded="${open}">${open?'Dölj tips':'Tips'}</button>
+  <div class="tips"${open?'':' hidden'}>${tips(k)}</div>
+</article>`;
+}
+function colHtml(a,bi,nb){
+  const fixed=a.k!=='body',allF=a.cards.length&&a.cards.every(c=>c.f);
+  const menu=`<button type="button" class="sm" data-act="menu" aria-expanded="false" aria-label="Fler val för ${esc(a.name||'området')}">Mer</button>
+  <div class="menu" hidden>${fixed?'':`<button type="button" data-act="left"${bi===0?' disabled':''}>${view==='map'?'Flytta moturs':'Flytta åt vänster'}</button><button type="button" data-act="right"${bi===nb-1?' disabled':''}>${view==='map'?'Flytta medurs':'Flytta åt höger'}</button>`}
+  <button type="button" data-act="foldarea">${allF?'Visa alla stycken':'Fäll ihop alla stycken'}</button>${fixed?'':'<button type="button" class="del" data-act="delarea">Ta bort området</button>'}</div>`;
+  return `<section class="col ${a.k}${fixed?' fixed':''}" data-a="${esc(a.id)}">
+  <div class="colhead"><div class="hrow"><span class="grip">${view==='map'?(fixed?(a.k==='intro'?'Strax efter klockan 12':'Strax före klockan 12'):'Dra här för att flytta'):fixed?(a.k==='intro'?'Står alltid först':'Står alltid sist'):`Område ${bi+1}, dra här för att flytta`}</span>${menu}</div>
+  ${`<input class="aname" type="text" value="${esc(a.name)}" placeholder="${fixed?(a.k==='intro'?'Inledning':'Avslutning'):'Namn på området'}" aria-label="${fixed?(a.k==='intro'?'Rubrik för inledningen':'Rubrik för avslutningen'):'Namn på område '+(bi+1)}" autocomplete="off">`}
+  ${a.hint?`<p class="ahint">${esc(a.hint)}</p>`:''}</div>
+  <div class="cards">${a.cards.map((c,i)=>cardHtml(view==='map'?{...c,f:!mapOpen.has(c.id)}:c,i,a.k)).join('')}</div>
+  <button type="button" class="add" data-act="addcard">Nytt stycke</button></section>`;
+}
+function render(){
+  if($('#title').value!==P.title)$('#title').value=P.title;
+  $('#ttype').textContent=T[P.type]?T[P.type].name:'';
+  $('#heads').checked=!!P.heads;
+  const allF=view==='map'?!mapOpen.size:P.areas.every(a=>a.cards.every(c=>c.f));
+  $('#foldall').textContent=allF?'Visa hela styckena':'Visa bara kärnmeningar';
+  $('#proj').innerHTML=Object.values(st.list).sort((a,b)=>b.upd-a.upd).map(p=>`<option value="${esc(p.id)}"${p.id===P.id?' selected':''}>${esc(p.title.trim()||'Namnlös text')}</option>`).join('');
+  document.body.classList.toggle('nosrc',!P.useSrc);$('#usesrc').checked=!!P.useSrc;
+  if(view==='map')return renderMap();
+  if(view!=='board')return renderText();
+  const bodies=P.areas.filter(a=>a.k==='body'),nb=bodies.length;
+  const b=$('#board');
+  b.innerHTML=P.areas.map(a=>(a.k==='outro'?`<div class="newcol fixed"><button type="button" class="add" data-act="addarea">Nytt område</button></div>`:'')+colHtml(a,bodies.indexOf(a),nb)).join('')
+    +srcCol();
+  b.querySelectorAll('textarea').forEach(size);
+  b.querySelectorAll('.cards').forEach(el=>new Sortable(el,{group:'cards',handle:'.chead',filter:'button,.menu',preventOnFilter:false,animation:150,delayOnTouchOnly:true,delay:180,ghostClass:'ghost',chosenClass:'chosen',onEnd:syncDom}));
+}
+function mapColHtml(a,bi,nb){
+  const fixed=a.k!=='body',ord=P.areas.indexOf(a)+1;
+  const menu=fixed?'':`<button type="button" class="sm" data-act="menu" aria-expanded="false" aria-label="Fler val för ${esc(a.name||'området')}">Mer</button>
+  <div class="menu" hidden><button type="button" data-act="left"${bi===0?' disabled':''}>Flytta moturs</button><button type="button" data-act="right"${bi===nb-1?' disabled':''}>Flytta medurs</button><button type="button" class="del" data-act="delarea">Ta bort området</button></div>`;
+  return `<section class="col ${a.k}${fixed?' fixed':''}" data-a="${esc(a.id)}">
+  <div class="colhead"><div class="hrow"><span class="grip">${fixed?(a.k==='intro'?'Strax efter klockan 12':'Strax före klockan 12'):'Dra här för att flytta'}</span>${menu}</div>
+  <input class="aname" type="text" value="${esc(a.name)}" placeholder="${fixed?(a.k==='intro'?'Inledning':'Avslutning'):'Namn på området'}" aria-label="${fixed?(a.k==='intro'?'Rubrik för inledningen':'Rubrik för avslutningen'):'Namn på område '+(bi+1)}" autocomplete="off"></div>
+  <div class="cards">${a.cards.map((c,i)=>`<div class="card mlead" data-c="${esc(c.id)}"><span class="mgrip" title="Dra för att flytta"></span><span class="mnum" aria-hidden="true">${ord}.${i+1}</span><textarea class="lead" rows="1" aria-label="Kärnmening ${i+1} i ${esc(a.name||'området')}" placeholder="Kärnmening">${esc(c.lead)}</textarea></div>`).join('')}</div>
+  <button type="button" class="add madd" data-act="addcard">Ny kärnmening</button></section>`;
+}
+function renderMap(){
+  const bodies=P.areas.filter(a=>a.k==='body'),nb=bodies.length,m=$('#map');
+  const keep=m.querySelector('.mwrap'),sx=keep?keep.scrollLeft:0,sy=keep?keep.scrollTop:0;
+  m.innerHTML=`<div class="mapbar"><button type="button" data-act="tpl">Välj mall</button><dl class="keys">
+  <div><dt>Rubrik</dt><dd><kbd>Enter</kbd> eller <kbd>Tab</kbd> nytt område</dd></div>
+  <div><dt>Område</dt><dd><kbd>Enter</kbd> nytt område, <kbd>Tab</kbd> ny kärnmening</dd></div>
+  <div><dt>Kärnmening</dt><dd><kbd>Enter</kbd> ny kärnmening under</dd></div>
+  <div><dt>Stycken och källor</dt><dd>skriver du under Tavla</dd></div>
+  <div><dt>Tillbaka</dt><dd><kbd>Skift</kbd> + <kbd>Tab</kbd> ett steg in mot mitten</dd></div>
+  <div><dt>Ta bort</dt><dd><kbd>Backsteg</kbd> i en tom ruta</dd></div></dl>
+  <button type="button" data-z="-1">Zooma ut</button><button type="button" data-z="1">Zooma in</button><button type="button" data-z="0">Hela kartan</button></div>
+  <div class="mwrap"><div class="msize"><div class="minner"><svg class="mlines"></svg><div class="mcenter"><textarea class="mtitle" rows="1" aria-label="Rubrik" placeholder="Skriv rubriken">${esc(P.title)}</textarea></div>
+  ${P.areas.map(a=>mapColHtml(a,bodies.indexOf(a),nb)).join('')}</div></div></div>`;
+  m.querySelectorAll('.col[data-a]').forEach((el,i)=>el.insertAdjacentHTML('afterbegin',`<span class="ord" aria-hidden="true">${i+1}</span>`));
+  m.querySelectorAll('textarea').forEach(size);
+  m.querySelectorAll('.cards').forEach(el=>new Sortable(el,{group:'cards',handle:'.mgrip',filter:'button,.menu',preventOnFilter:false,animation:150,delayOnTouchOnly:true,delay:180,ghostClass:'ghost',chosenClass:'chosen',onEnd:syncDom}));
+  layout();
+  const w=m.querySelector('.mwrap');
+  if(!zoom)fitZoom();else applyZoom();
+  if(keep){w.scrollLeft=sx;w.scrollTop=sy}else centerMap();
+}
+let mapSize={w:0,h:0,cx:0,cy:0};
+function layout(){
+  const inner=$('#map .minner');if(!inner)return;
+  const nodes=[...inner.querySelectorAll('.col[data-a]')],n=nodes.length;
+  const se=inner.querySelector('.col.src');
+  const dims=nodes.map(el=>({w:el.offsetWidth,h:el.offsetHeight}));
+  const sd=se?{w:se.offsetWidth,h:se.offsetHeight}:null;
+  const need=[...dims,...(sd?[sd]:[])].reduce((s,d)=>s+Math.max(d.w,d.h)*.75+70,0);
+  const Rr=Math.max(sd?(sd.w/2+40)/Math.sin(30*Math.PI/180):300,need/(2*Math.PI));
+  const angs=n<2?[30]:nodes.map((el,i)=>30+300*i/(n-1));
+  const boxes=[{x:-110,y:-60,w:220,h:120}],pts=[];
+  mapAng={};
+  nodes.forEach((el,i)=>{
+    const t=angs[i]*Math.PI/180,si=Math.sin(t),co=Math.cos(t),px=Rr*si,py=-Rr*co,{w,h}=dims[i];
+    const x=si>.3?px:si<-.3?px-w:px-w/2,y=co>.3?py-h:co<-.3?py:py-h/2;
+    boxes.push({x,y,w,h});pts.push({px,py});mapAng[el.dataset.a]=angs[i];
+  });
+  if(se){const x=-sd.w/2,y=-Rr-sd.h+40;boxes.push({x,y,w:sd.w,h:sd.h})}
+  const pad=60,minX=Math.min(...boxes.map(b=>b.x))-pad,minY=Math.min(...boxes.map(b=>b.y))-pad,maxX=Math.max(...boxes.map(b=>b.x+b.w))+pad,maxY=Math.max(...boxes.map(b=>b.y+b.h))+pad;
+  const ox=-minX,oy=-minY,W=maxX-minX,H=maxY-minY;
+  nodes.forEach((el,i)=>{const b=boxes[i+1];el.style.left=(b.x+ox)+'px';el.style.top=(b.y+oy)+'px'});
+  if(se){const b=boxes[boxes.length-1];se.style.left=(b.x+ox)+'px';se.style.top=(b.y+oy)+'px';pts.push({px:0,py:-Rr+40})}
+  const c=inner.querySelector('.mcenter');c.style.left=ox+'px';c.style.top=oy+'px';
+  inner.style.width=W+'px';inner.style.height=H+'px';
+  const rr=Rr*.62,a1=12*Math.PI/180,ax=ox+rr*Math.sin(a1),ay=oy-rr*Math.cos(a1);
+  inner.querySelector('.mlines').setAttribute('width',W);inner.querySelector('.mlines').setAttribute('height',H);
+  inner.querySelector('.mlines').innerHTML=pts.map(p=>`<line x1="${ox}" y1="${oy}" x2="${p.px+ox}" y2="${p.py+oy}"/>`).join('')
+    +`<circle class="ring" cx="${ox}" cy="${oy}" r="${rr}"/><path class="arr" d="M${ax} ${ay} l-14 -8 l0 16 z" transform="rotate(12 ${ax} ${ay})"/>`;
+  mapSize={w:W,h:H,cx:ox,cy:oy};
+  applyZoom();
+}
+function applyZoom(){
+  const inner=$('#map .minner'),sz=$('#map .msize');if(!inner)return;
+  inner.style.transform=`scale(${zoom||1})`;sz.style.width=mapSize.w*(zoom||1)+'px';sz.style.height=mapSize.h*(zoom||1)+'px';
+}
+function fitZoom(){const w=$('#map .mwrap');if(!w)return;zoom=Math.max(.35,Math.min(1,(w.clientWidth-4)/mapSize.w,(Math.max(w.clientHeight,420)-4)/mapSize.h));applyZoom()}
+function centerMap(){const w=$('#map .mwrap');if(!w)return;w.scrollLeft=mapSize.cx*zoom-w.clientWidth/2;w.scrollTop=mapSize.cy*zoom-w.clientHeight/2}
+let lrq=0;function relayout(){if(view!=='map')return;cancelAnimationFrame(lrq);lrq=requestAnimationFrame(layout)}
+function sfb(x,uses){
+  if(!x.who.trim()&&!x.title.trim())return{t:'Skriv vem som står bakom källan och vad den heter.',c:'warn'};
+  if(!x.who.trim())return{t:'Vem står bakom källan? En person, en myndighet eller en tidning?',c:'warn'};
+  if(!x.title.trim())return{t:'Vad heter sidan, artikeln eller boken?',c:'warn'};
+  return uses?{t:`Används i ${uses} ${uses===1?'stycke':'stycken'}.`,c:'ok'}:{t:'Används inte i något stycke ännu. Välj den i ett kort.',c:''};
+}
+function srcCol(){
+  const N=nums(),use={};
+  P.areas.forEach(a=>a.cards.forEach(c=>c.src.forEach(i=>use[i]=(use[i]||0)+1)));
+  const list=[...P.sources].sort((a,b)=>N.get(a.id)-N.get(b.id));
+  return `<section class="col src fixed"><div class="colhead"><span class="grip">Hamnar sist i texten</span><h2 class="fname">Källor</h2>
+  <p class="ahint">Skriv in varje källa en gång här. Välj den sedan i korten där du har använt den, så får stycket en siffra i texten.</p></div>
+  <div class="slist">${list.map(x=>{const f=sfb(x,use[x.id]||0);return `<div class="sbox" data-s="${esc(x.id)}">
+    <div class="chead" style="cursor:default"><span class="cnum">Källa ${N.get(x.id)}</span><button type="button" class="sm" data-act="delsrc">Ta bort</button></div>
+    <label for="sw-${esc(x.id)}">Vem står bakom?</label><input id="sw-${esc(x.id)}" data-f="who" value="${esc(x.who)}" placeholder="Till exempel Nationalencyklopedin eller 1177" autocomplete="off">
+    <label for="st-${esc(x.id)}">Titel</label><input id="st-${esc(x.id)}" data-f="title" value="${esc(x.title)}" placeholder="Vad heter sidan eller artikeln?" autocomplete="off">
+    <label for="su-${esc(x.id)}">Länk</label><input id="su-${esc(x.id)}" data-f="url" value="${esc(x.url)}" placeholder="Klistra in adressen" inputmode="url" autocomplete="off">
+    <label for="sd-${esc(x.id)}">Hämtad</label><input id="sd-${esc(x.id)}" data-f="date" type="date" value="${esc(x.date)}">
+    <div class="fb ${f.c}">${esc(f.t)}</div></div>`}).join('')}</div>
+  <button type="button" class="add" data-act="addsrc">Ny källa</button></section>`;
+}
+function size(t){t.style.height='auto';t.style.height=t.scrollHeight+2+'px'}
+
+function syncDom(){
+  const byA={},byC={};
+  P.areas.forEach(a=>{byA[a.id]=a;a.cards.forEach(c=>byC[c.id]=c)});
+  const next=[...$(view==='map'?'#map':'#board').querySelectorAll('.col[data-a]')].map(col=>({...byA[col.dataset.a],cards:[...col.querySelectorAll('.card')].map(el=>byC[el.dataset.c])}));
+  const sig=as=>JSON.stringify(as.map(a=>[a.id,a.cards.map(c=>c.id)]));
+  const tmp={areas:next};order(tmp);
+  if(sig(tmp.areas)===sig(P.areas)){render();return}
+  change(()=>{P.areas=tmp.areas});
+}
+new Sortable($('#board'),{draggable:'.col.body',handle:'.colhead',filter:'input,button,.menu',preventOnFilter:false,animation:150,delayOnTouchOnly:true,delay:180,ghostClass:'ghost',direction:'horizontal',
+  onMove:e=>!e.related.classList.contains('fixed'),onEnd:syncDom});
+
+function closeMenus(except){document.querySelectorAll('.menu').forEach(m=>{if(m!==except){m.hidden=true;const b=m.previousElementSibling;if(b)b.setAttribute('aria-expanded','false')}})}
+document.addEventListener('click',e=>{if(!e.target.closest('.menu,[data-act=menu]'))closeMenus()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMenus();if(!$('#dlg').hidden&&!first)$('#dlg').hidden=true}});
+
+const on=(ev,fn)=>['#board','#map'].forEach(x=>$(x).addEventListener(ev,fn));
+function find(el){
+  const a=P.areas.find(x=>x.id===el.closest('.col')?.dataset.a);
+  const c=a&&a.cards.find(x=>x.id===el.closest('.card')?.dataset.c);
+  return {a,c};
+}
+on('click',e=>{
+  const btn=e.target.closest('button[data-act]');if(!btn)return;
+  const act=btn.dataset.act,{a,c}=find(btn);
+  if(act==='menu'){const m=btn.nextElementSibling;const open=m.hidden;closeMenus(m);m.hidden=!open;btn.setAttribute('aria-expanded',open);if(open)m.querySelector('button:not(:disabled)')?.focus();return}
+  if(act==='addarea')return addArea();
+  if(act==='tpl'){openDlg();return}
+  if(act==='title'){$('#title').focus();$('#title').scrollIntoView({block:'nearest'});return}
+  closeMenus();
+  if(act==='left'||act==='right'){
+    const bodies=P.areas.filter(x=>x.k==='body'),i=bodies.indexOf(a),j=act==='left'?i-1:i+1;if(j<0||j>=bodies.length)return;
+    change(()=>{bodies.splice(i,1);bodies.splice(j,0,a);P.areas=[...P.areas.filter(x=>x.k==='intro'),...bodies,...P.areas.filter(x=>x.k==='outro')]});
+    $(`.col[data-a="${a.id}"] .aname`)?.focus();toast(`${a.name.trim()||'Området'} flyttades.`);return}
+  if(act==='foldarea'&&view==='map'){const open=a.cards.some(x=>mapOpen.has(x.id));a.cards.forEach(x=>open?mapOpen.delete(x.id):mapOpen.add(x.id));render();return}
+  if(act==='foldarea'){const f=!a.cards.every(x=>x.f);change(()=>a.cards.forEach(x=>x.f=f));return}
+  if(act==='delarea'){const n=a.cards.filter(x=>x.lead.trim()||x.body.trim()).length;change(()=>P.areas.splice(P.areas.indexOf(a),1));toast(`Området ${a.name.trim()||'utan namn'} togs bort${n?` med ${n} stycken`:''}.`,true);return}
+  if(act==='addcard'){const nc=card();if(view==='map')mapOpen.add(nc.id);change(()=>a.cards.push(nc));$(`.card[data-c="${nc.id}"] .lead`)?.focus();return}
+  if(act==='fold'&&view==='map'){mapOpen.has(c.id)?mapOpen.delete(c.id):mapOpen.add(c.id);render();$(`#map .card[data-c="${c.id}"] ${mapOpen.has(c.id)?'.btxt':'.lead'}`)?.focus({preventScroll:true});return}
+  if(act==='fold'){change(()=>c.f=!c.f);$(`.card[data-c="${c.id}"] ${c.f?'.lead':'.btxt'}`)?.focus();return}
+  if(act==='up'||act==='down'){const i=a.cards.indexOf(c),j=act==='up'?i-1:i+1;if(j<0||j>=a.cards.length){toast(act==='up'?'Stycket är redan först i området.':'Stycket är redan sist i området.');return}change(()=>{a.cards.splice(i,1);a.cards.splice(j,0,c)});return}
+  if(act==='delcard'){change(()=>a.cards.splice(a.cards.indexOf(c),1));toast('Stycket togs bort.',true);return}
+  if(act==='tips'){tipsOpen.has(c.id)?tipsOpen.delete(c.id):tipsOpen.add(c.id);const el=btn.closest('.card');const o=tipsOpen.has(c.id);el.querySelector('.tips').hidden=!o;btn.textContent=o?'Dölj tips':'Tips';btn.setAttribute('aria-expanded',o);return}
+  if(act==='addsrc'){const x=source();change(()=>P.sources.push(x));$(`#sw-${x.id}`)?.focus();return}
+  if(act==='delsrc'){const id=btn.closest('.sbox').dataset.s;change(()=>{P.sources=P.sources.filter(x=>x.id!==id);P.areas.forEach(a=>a.cards.forEach(cc=>cc.src=cc.src.filter(i=>i!==id)))});toast('Källan togs bort.',true);return}
+  if(act==='unsrc'){const id=btn.dataset.s;change(()=>c.src=c.src.filter(i=>i!==id));$(`.card[data-c="${c.id}"] .ssel`)?.focus();return}
+  if(act==='chip'){const w=btn.dataset.w;if(c.lead.trim()){toast(`Kärnmeningen är redan skriven. Skriv om den så att den börjar med ${w}, och läs den högt efteråt.`);$(`.card[data-c="${c.id}"] .lead`)?.focus();return}
+    change(()=>c.lead=w+' ');const t=$(`.card[data-c="${c.id}"] .lead`);if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}return}
+});
+on('focusin',e=>{if(e.target.matches('textarea,input'))typing=false;if(e.target.matches('.ssel')){const {c}=find(e.target);if(c)e.target.innerHTML=srcOpts(c)}});
+on('change',e=>{
+  const t=e.target;if(!t.matches('.ssel'))return;
+  const {c}=find(t),v=t.value;if(!c||!v)return;
+  if(v==='__new'){const x=source();change(()=>{P.sources.push(x);c.src.push(x.id)});const el=$(`#sw-${x.id}`);el?.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});el?.focus({preventScroll:true});toast('Fyll i källan i kolumnen Källor.');return}
+  change(()=>c.src.push(v));$(`.card[data-c="${c.id}"] .ssel`)?.focus();
+});
+on('input',e=>{
+  const t=e.target;if(t.matches('select'))return;
+  if(!typing){snap();typing=true}
+  if(t.matches('.mtitle')){P.title=t.value;$('#title').value=t.value;size(t);const o=$('#proj').selectedOptions[0];if(o)o.textContent=P.title.trim()||'Namnlös text'}
+  else if(t.closest('.sbox')){
+    const x=P.sources.find(y=>y.id===t.closest('.sbox').dataset.s);x[t.dataset.f]=t.value;
+    document.querySelectorAll(`.schip[data-s="${x.id}"] .sn`).forEach(el=>el.textContent=el.textContent.replace(/^(\[\d+\]) .*$/,'$1 ')+sshort(x));
+    const use=P.areas.reduce((n,a)=>n+a.cards.filter(c=>c.src.includes(x.id)).length,0),f=sfb(x,use),fb=t.closest('.sbox').querySelector('.fb');fb.textContent=f.t;fb.className='fb '+f.c;
+  }
+  else if(t.matches('.aname')){P.areas.find(x=>x.id===t.closest('.col').dataset.a).name=t.value}
+  else{
+    const {a,c}=find(t);c[t.classList.contains('lead')?'lead':'body']=t.value;size(t);
+    const m=feedback(c,a.k),fb=t.closest('.card').querySelector('.fb');if(fb){fb.textContent=m.t;fb.className='fb '+m.c}
+  }
+  persist();relayout();
+});
+on('keydown',e=>{
+  if(view==='map')return;
+  if(e.key==='Enter'&&!e.shiftKey&&e.target.matches('.lead')){e.preventDefault();const {c}=find(e.target);if(c.f){e.target.blur();return}$(`.card[data-c="${c.id}"] .btxt`)?.focus()}
+  if(e.key==='Enter'&&e.target.matches('.aname')){e.preventDefault();e.target.closest('.col').querySelector('.lead')?.focus()}
+});
+
+function addArea(){
+  const n=P.areas.filter(a=>a.k==='body').length+1,na=area('','');
+  change(()=>P.areas.splice(P.areas.findIndex(a=>a.k==='outro'),0,na));
+  const el=$(`.col[data-a="${na.id}"]`);el?.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});el?.querySelector('.aname').focus();
+}
+$('#addarea').onclick=()=>{if(view==='text')setView('map');addArea()};
+$('#foldall').onclick=()=>{if(view==='map'){if(mapOpen.size)mapOpen.clear();else P.areas.forEach(a=>a.cards.forEach(c=>mapOpen.add(c.id)));render();return}const f=!P.areas.every(a=>a.cards.every(c=>c.f));change(()=>P.areas.forEach(a=>a.cards.forEach(c=>c.f=f)))};
+$('#undo').onclick=undo;
+$('#tbtn').onclick=()=>{undo();$('#toast').hidden=true};
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.shiftKey&&!e.target.matches('input,textarea')){e.preventDefault();undo()}});
+$('#title').addEventListener('focus',()=>typing=false);
+$('#title').addEventListener('input',e=>{if(!typing){snap();typing=true}P.title=e.target.value;persist();const mc=$('#map .mtitle');if(mc){mc.value=P.title;size(mc)}const o=$('#proj').selectedOptions[0];if(o)o.textContent=P.title.trim()||'Namnlös text'});
+
+try{if(localStorage.getItem('textkort.help')==='closed')$('#help').open=false;else $('#help').open=true}catch(e){$('#help').open=true}
+$('#help').addEventListener('toggle',()=>{try{localStorage.setItem('textkort.help',$('#help').open?'open':'closed')}catch(e){}});
+
+function setView(v){view=v;$('#tMap').setAttribute('aria-pressed',v==='map');$('#map').hidden=v!=='map';$('#tBoard').setAttribute('aria-pressed',v==='board');$('#tText').setAttribute('aria-pressed',v==='text');$('#board').hidden=v!=='board';$('#help').hidden=v!=='board';$('#textview').hidden=v!=='text';$('#foldall').hidden=v!=='board';render()}
+$('#tBoard').onclick=()=>setView('board');
+$('#tMap').onclick=()=>setView('map');
+$('#tText').onclick=()=>setView('text');
+$('#heads').onchange=e=>change(()=>P.heads=e.target.checked);
+$('#usesrc').onchange=e=>change(()=>P.useSrc=e.target.checked);
+$('#marks').onchange=e=>$('#paper').classList.toggle('marks',e.target.checked);
+
+const SB=['ett exempel','exempelvis','dessutom','även','också','likaså','ytterligare','vidare','därför','eftersom','alltså','därmed','följaktligen','det betyder','det innebär','men','däremot','dock','å andra sidan','trots','samtidigt','först','sedan','därefter','slutligen','till sist','till slut','sammanfattningsvis','avslutningsvis','till exempel','ett annat','en annan','detta','det här','denna','dessa','på samma sätt','i motsats','som en följd','för det första','för det andra','när','medan','om man'];
+const linkRe=new RegExp('(^|\\s)('+SB.join('|')+')(?=[\\s,.!?]|$)');
+const hasLink=p=>linkRe.test(p.toLowerCase().split(/\s+/).slice(0,6).join(' '));
+function para(c){
+  let l=c.lead.trim().replace(/\s+/g,' '),b=c.body.trim().replace(/\s+/g,' ');
+  if(l&&b&&!/[.!?:…"”)]$/.test(l))l+='.';
+  return [l,b].filter(Boolean).join(' ');
+}
+function blocks(){
+  const out=[],N=nums(),on=P.useSrc;
+  P.areas.forEach(a=>{
+    const ps=a.cards.map(c=>{const t=para(c);if(!t)return null;const r=on?c.src.map(i=>N.get(i)).filter(Boolean).sort((x,y)=>x-y):[];return{p:t,ref:r.length?` [${r.join(', ')}]`:'',k:a.k,nosrc:on&&a.k==='body'&&!r.length}}).filter(Boolean);
+    if(!ps.length)return;
+    if(P.heads&&a.name.trim())out.push({h:a.name.trim()});
+    ps.forEach(p=>out.push(p));
+  });
+  if(on){const list=[...P.sources].sort((a,b)=>N.get(a.id)-N.get(b.id)).map(x=>({n:N.get(x.id),t:sline(x)})).filter(x=>x.t);
+    if(list.length){out.push({h:'Källor'});list.forEach(x=>out.push({p:`${x.n}. ${x.t}`,src:true}))}}
+  return out;
+}
+const full=b=>b.p+(b.ref||'');
+function renderText(){
+  const bs=blocks(),t=P.title.trim();let n=0,miss=0,nos=0;
+  $('#paper').innerHTML=(t?`<h1>${esc(t)}</h1>`:'')+(bs.some(b=>b.p&&!b.src)?bs.map(b=>{
+    if(b.h)return `<h2>${esc(b.h)}</h2>`;
+    if(b.src)return `<p class="src">${esc(b.p)}</p>`;
+    const nl=n++>0&&!hasLink(b.p);if(nl)miss++;if(b.nosrc)nos++;
+    return `<p${nl?' class="nolink"':''}>${esc(full(b))}</p>`;
+  }).join(''):'<p class="empty">Inga stycken är skrivna ännu. Gå till Tavla och fyll i korten.</p>');
+  const w=bs.filter(b=>!b.src).reduce((s,b)=>s+words(b.p||''),0);
+  $('#tcount').textContent=`${n} stycken, ${w} ord`;
+  const noSrc=P.useSrc&&!P.sources.length,srcMsg=!P.useSrc?'':noSrc?' Du har inte skrivit några källor ännu.':nos?` ${nos===1?'Ett stycke':nos+' stycken'} i områdena saknar källa. Behövs det?`:'';
+  $('#check').innerHTML=`<p><b>Läs igenom innan du kopierar.</b> ${miss?`${miss===1?'Ett stycke börjar utan sambandsord och är markerat.':miss+' stycken börjar utan sambandsord och är markerade.'} Det är inte alltid fel. Läs övergången och ta hjälp av listan med sambandsord om något behöver ändras på tavlan.`:'Alla stycken börjar med ett sambandsord eller syftar tillbaka. Läs ändå övergångarna högt för dig själv.'}${srcMsg}</p>`;
+}
+function plain(){return [P.title.trim(),...blocks().map(b=>b.h||full(b))].filter(Boolean).join('\n\n')+'\n'}
+function htmlOut(){const t=P.title.trim();return (t?`<h1>${esc(t)}</h1>`:'')+blocks().map(b=>b.h?`<h2>${esc(b.h)}</h2>`:`<p>${esc(full(b))}</p>`).join('')}
+function fname(ext){return (P.title.trim()||'Text').replace(/[\\/:*?"<>|]+/g,'').slice(0,80)+'.'+ext}
+
+$('#copy').onclick=async()=>{
+  const html=htmlOut(),txt=plain();
+  try{
+    if(window.ClipboardItem&&navigator.clipboard.write)await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})]);
+    else await navigator.clipboard.writeText(txt);
+    toast('Texten är kopierad. Klistra in den i Google Docs eller Word.');
+  }catch(e){
+    try{await navigator.clipboard.writeText(txt);toast('Texten är kopierad.')}
+    catch(e2){const pm=$('#paper');pm.classList.remove('marks');$('#marks').checked=false;const r=document.createRange();r.selectNodeContents(pm);const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Texten är markerad. Tryck Ctrl+C eller Cmd+C för att kopiera.')}
+  }
+};
+
+const xe=s=>String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function docx(){
+  const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const pp=(style,t)=>`<w:p>${style?`<w:pPr><w:pStyle w:val="${style}"/></w:pPr>`:''}<w:r><w:t xml:space="preserve">${xe(t)}</w:t></w:r></w:p>`;
+  const body=(P.title.trim()?pp('Title',P.title.trim()):'')+blocks().map(b=>b.h?pp('Heading1',b.h):pp('',full(b))).join('');
+  const z=new JSZip();
+  z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>');
+  z.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+  z.file('word/_rels/document.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
+  z.file('word/styles.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="24"/><w:szCs w:val="24"/><w:lang w:val="sv-SE"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="300" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="240"/></w:pPr><w:rPr><w:b/><w:sz w:val="40"/><w:szCs w:val="40"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="80"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr></w:style></w:styles>`);
+  z.file('word/document.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="${W}"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1417" w:right="1417" w:bottom="1417" w:left="1417" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`);
+  return z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+function loadPdf(){return window.jspdf?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+function pdf(){
+  const d=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),M=25,W=210-2*M,H=297;let y=M;
+  const put=(t,size,bold,before,after)=>{
+    d.setFont('helvetica',bold?'bold':'normal');d.setFontSize(size);
+    const lh=size*0.3528*1.45,lines=d.splitTextToSize(t,W);
+    y+=before;if(bold&&y+lh*(lines.length+2)>H-M){d.addPage();y=M}
+    for(const l of lines){if(y+lh>H-M){d.addPage();y=M}d.text(l,M,y+lh*0.8);y+=lh}
+    y+=after;
+  };
+  if(P.title.trim())put(P.title.trim(),20,true,0,5);
+  blocks().forEach(b=>b.h?put(b.h,14,true,4,1):put(full(b),b.src?10.5:11.5,false,0,b.src?1.5:3));
+  d.setProperties({title:P.title.trim()||'Text'});
+  return d.output('blob');
+}
+async function save(filename,data){
+  if(!dl)return;
+  try{await dl.save({filename,data});toast('Filen laddas ner.')}
+  catch(e){if(e&&e.code==='declined')return;if(e&&e.code==='rate_limited'){toast('Vänta en stund och försök igen.');return}toast('Filen kunde inte sparas här. Använd Kopiera texten i stället.')}
+}
+$('#dlword').onclick=async()=>{if(!window.JSZip){toast('Wordexporten laddas fortfarande. Försök igen om en stund.');return}save(fname('docx'),await docx())};
+$('#dlpdf').onclick=async()=>{const b=$('#dlpdf');b.disabled=true;try{await loadPdf();await save(fname('pdf'),pdf())}catch(e){toast('PDF-exporten gick inte att ladda. Försök igen.')}b.disabled=false};
+$('#dltxt').onclick=()=>save(fname('txt'),plain());
+$('#savefile').onclick=()=>save(fname('json').replace(/\.json$/,' (textkort).json'),JSON.stringify(P,null,1));
+$('#openfile').onclick=()=>$('#fileinp').click();
+$('#fileinp').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const p=JSON.parse(await f.text());if(!p||!Array.isArray(p.areas))throw 0;
+    const sm={},srcs=(Array.isArray(p.sources)?p.sources:[]).map(x=>{const id=uid();sm[x&&x.id]=id;return{id,who:String(x&&x.who||''),title:String(x&&x.title||''),url:String(x&&x.url||''),date:/^\d{4}-\d{2}-\d{2}$/.test(x&&x.date)?x.date:''}});
+    const clean=fix({id:uid(),type:T[p.type]?p.type:'tom',title:String(p.title||''),heads:p.heads!==false,useSrc:p.useSrc!==false,sources:srcs,src:String(p.src||''),upd:Date.now(),
+      areas:p.areas.map(a=>({id:uid(),k:['intro','body','outro'].includes(a.k)?a.k:'body',name:String(a.name||''),hint:String(a.hint||''),cards:(Array.isArray(a.cards)?a.cards:[]).map(c=>({id:uid(),lead:String(c.lead||''),body:String(c.body||''),f:!!c.f,src:(Array.isArray(c.src)?c.src:[]).map(i=>sm[i]).filter(Boolean)}))}))});
+    st.list[clean.id]=clean;switchTo(clean.id);persist();toast('Projektfilen är öppnad.');
+  }catch(err){toast('Filen gick inte att läsa. Välj en projektfil som sparats från Textkort.')}
+};
+
+$('#map').addEventListener('click',e=>{const z=e.target.closest('[data-z]');if(!z)return;const d=+z.dataset.z;if(!d){fitZoom();centerMap();return}zoom=Math.max(.35,Math.min(1.3,(zoom||1)+d*.15));applyZoom()});
+let drag=null;
+$('#map').addEventListener('pointerdown',e=>{
+  const h=e.target.closest('#map .col.body .colhead');if(!h||e.target.closest('input,button,.menu'))return;
+  const el=h.closest('.col');drag={el,x:e.clientX,y:e.clientY,moved:false,l:parseFloat(el.style.left),t:parseFloat(el.style.top)};h.setPointerCapture(e.pointerId);
+});
+$('#map').addEventListener('pointermove',e=>{
+  if(!drag)return;const dx=(e.clientX-drag.x)/zoom,dy=(e.clientY-drag.y)/zoom;
+  if(!drag.moved&&Math.hypot(dx,dy)<6)return;
+  drag.moved=true;drag.el.classList.add('dragging');drag.el.style.left=drag.l+dx+'px';drag.el.style.top=drag.t+dy+'px';
+});
+const endDrag=e=>{
+  if(!drag)return;const d=drag;drag=null;d.el.classList.remove('dragging');
+  if(!d.moved)return;
+  const cx=parseFloat(d.el.style.left)+d.el.offsetWidth/2-mapSize.cx,cy=parseFloat(d.el.style.top)+d.el.offsetHeight/2-mapSize.cy;
+  let ang=Math.atan2(cx,-cy)*180/Math.PI;if(ang<0)ang+=360;
+  const id=d.el.dataset.a,a=P.areas.find(x=>x.id===id),others=P.areas.filter(x=>x.k==='body'&&x.id!==id);
+  let idx=others.filter(x=>mapAng[x.id]<ang).length;
+  const bodies=P.areas.filter(x=>x.k==='body'),old=bodies.indexOf(a);
+  if(idx===old){layout();return}
+  change(()=>{others.splice(idx,0,a);P.areas=[...P.areas.filter(x=>x.k==='intro'),...others,...P.areas.filter(x=>x.k==='outro')]});
+  toast(`${a.name.trim()||'Området'} har nu plats ${idx+2} på klockan.`);
+};
+$('#map').addEventListener('pointerup',endDrag);$('#map').addEventListener('pointercancel',endDrag);
+window.addEventListener('resize',()=>{if(view==='map')relayout()});
+function focusEl(sel){const el=typeof sel==='string'?$(sel):sel;if(!el)return;el.focus();if(typeof el.setSelectionRange==='function'&&typeof el.value==='string'){try{const n=el.value.length;el.setSelectionRange(n,n)}catch(e){}}}
+const aSel=a=>`#map .col[data-a="${a.id}"] .aname`;
+function mapNewArea(pos){
+  const na=area('','');na.cards=[];
+  change(()=>{const bodies=P.areas.filter(x=>x.k==='body');bodies.splice(pos??bodies.length,0,na);P.areas=[...P.areas.filter(x=>x.k==='intro'),...bodies,...P.areas.filter(x=>x.k==='outro')]});
+  focusEl(aSel(na));
+}
+function mapNewCard(a,pos){const nc=card();change(()=>a.cards.splice(pos??a.cards.length,0,nc));focusEl(`#map .card[data-c="${nc.id}"] .lead`)}
+$('#map').addEventListener('keydown',e=>{
+  const t=e.target,k=e.key,sh=e.shiftKey;
+  if(k!=='Enter'&&k!=='Tab'&&k!=='Backspace')return;
+  if(t.matches('.mtitle')){
+    if((k==='Enter'&&!sh)||(k==='Tab'&&!sh)){e.preventDefault();mapNewArea()}
+    return;
+  }
+  const col=t.closest('.col[data-a]');if(!col)return;
+  const a=P.areas.find(x=>x.id===col.dataset.a);if(!a)return;
+  const bodies=P.areas.filter(x=>x.k==='body');
+  if(t.matches('.aname')){
+    if(k==='Enter'&&!sh){e.preventDefault();mapNewArea(a.k==='intro'?0:a.k==='outro'?bodies.length:bodies.indexOf(a)+1);return}
+    if(k==='Tab'&&!sh){e.preventDefault();mapNewCard(a);return}
+    if(k==='Tab'&&sh){e.preventDefault();focusEl('#map .mtitle');return}
+    if(k==='Backspace'&&a.k==='body'&&t.value===''&&!a.cards.length){
+      e.preventDefault();const i=bodies.indexOf(a),prev=bodies[i-1];
+      change(()=>P.areas.splice(P.areas.indexOf(a),1));
+      focusEl(prev?aSel(prev):'#map .mtitle');
+    }
+    return;
+  }
+  const ce=t.closest('.card');if(!ce)return;
+  const c=a.cards.find(x=>x.id===ce.dataset.c);if(!c)return;
+  const ci=a.cards.indexOf(c);
+  if(t.matches('.lead')){
+    if(k==='Enter'&&!sh){e.preventDefault();mapNewCard(a,ci+1);return}
+    if(k==='Tab'&&!sh){e.preventDefault();return}
+    if(k==='Tab'&&sh){e.preventDefault();focusEl(aSel(a));return}
+    if(k==='Backspace'&&t.value===''&&!c.body.trim()&&!c.src.length){
+      e.preventDefault();const prev=a.cards[ci-1];
+      change(()=>a.cards.splice(ci,1));
+      focusEl(prev?`#map .card[data-c="${prev.id}"] .lead`:aSel(a));
+    }
+    return;
+  }
+  if(t.matches('.btxt')){
+    if(k==='Tab'&&!sh){if(!P.useSrc)return;e.preventDefault();focusEl(`#map .card[data-c="${c.id}"] .ssel`);return}
+    if(k==='Tab'&&sh){e.preventDefault();focusEl(`#map .card[data-c="${c.id}"] .lead`);return}
+    return;
+  }
+  if(t.matches('.ssel')&&k==='Tab'&&sh){e.preventDefault();focusEl(`#map .card[data-c="${c.id}"] .btxt`)}
+});
+function switchTo(id){st.cur=id;P=st.list[id];hist=[];$('#undo').disabled=true;tipsOpen.clear();mapOpen.clear();zoom=0;render()}
+$('#proj').onchange=e=>{switchTo(e.target.value);store()};
+$('#tgrid').innerHTML=Object.entries(T).map(([k,t])=>`<button type="button" data-t="${k}"><b>${esc(t.name)}</b><span>${esc(t.desc)}</span><em>${esc(t.has)}</em></button>`).join('');
+function openDlg(){$('#dlgclose').hidden=first;$('#dlg').hidden=false;$('#tgrid button').focus()}
+$('#tgrid').onclick=e=>{
+  const b=e.target.closest('[data-t]');if(!b)return;
+  const p=mk(b.dataset.t);p.areas.forEach(a=>a.cards=[]);p.fresh=false;
+  const empty=!P.areas.some(a=>a.k==='body'||a.cards.length);
+  if(empty){p.id=P.id;p.title=P.title;p.sources=P.sources;p.useSrc=P.useSrc;snap()}
+  st.list[p.id]=p;$('#dlg').hidden=true;
+  const h=hist;switchTo(p.id);if(empty){hist=h;$('#undo').disabled=!hist.length}
+  persist();setView(view==='text'?'map':view);
+  if(!empty)toast('Mallen öppnades som en ny text, så att det du redan skrivit finns kvar.');
+  focusEl(P.title.trim()?'#map .col.body .aname':'#map .mtitle');
+};
+$('#dlgclose').onclick=()=>{$('#dlg').hidden=true;$('#newproj').focus()};
+$('#newproj').onclick=()=>{const p=mkEmpty();if(P.fresh)delete st.list[P.id];st.list[p.id]=p;switchTo(p.id);store();setView('map');focusEl('#map .mtitle')};
+let delArm=null;
+$('#delproj').onclick=async()=>{
+  const b=$('#delproj');
+  if(!delArm){b.textContent='Tryck igen för att ta bort';delArm=setTimeout(()=>{delArm=null;b.textContent='Ta bort texten'},4000);return}
+  clearTimeout(delArm);delArm=null;b.textContent='Ta bort texten';
+  const id=P.id;delete st.list[id];
+  if(!Object.keys(st.list).length){const p=mkEmpty();st.list[p.id]=p}
+  switchTo(Object.values(st.list).sort((a,b)=>b.upd-a.upd)[0].id);store();
+  if(dbcol)try{await dbcol.doc(id).delete()}catch(e){}
+  toast('Texten togs bort.');
+};
+
+$('#help').hidden=view!=='board';$('#foldall').hidden=view!=='board';
+render();
+try{$('#sblist').open=matchMedia('(min-width:1101px)').matches}catch(e){}
+if(view==='map'&&!P.title.trim())focusEl('#map .mtitle');
+
+dl={save:async({filename,data})=>{
+  const blob=data instanceof Blob?data:new Blob([data],{type:'text/plain;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);return{status:'saved'};
+}};
+['#dlword','#dlpdf','#dltxt','#savefile'].forEach(x=>$(x).hidden=false);
+$('#where').textContent='Texterna sparas bara i den här webbläsaren. Spara en projektfil om du vill byta dator eller ha en säkerhetskopia.';
+}
+</script>
+</body>
+</html>
